@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Holo Tilt Card — pure HTML/CSS/JS</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --ink: #e8ecf4;
+    --muted: #7d8699;
+    --card-bg-1: #131a26;
+    --card-bg-2: #0e1420;
+    --edge: #2a3550;
+    --glow-a: #ffb75e;   /* warm amber */
+    --glow-b: #5ea2ff;   /* cool blue  */
+    --radius: 22px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(1100px 600px at 70% -10%, #16203400, #0b0e14 60%),
+      radial-gradient(900px 500px at 10% 110%, #1a142400, #0b0e14 55%),
+      var(--bg);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  .scene {
+    perspective: 1100px;      /* the 3D magic starts here */
+    padding: 2rem;
+  }
+
+  /* ---------- the card ---------- */
+  .card {
+    position: relative;
+    width: min(360px, 82vw);
+    aspect-ratio: 3 / 4;
+    border-radius: var(--radius);
+    background: linear-gradient(160deg, var(--card-bg-1), var(--card-bg-2));
+    border: 1px solid var(--edge);
+    transform-style: preserve-3d; /* children get real depth */
+    transition: transform .18s ease-out, box-shadow .3s ease;
+    will-change: transform;
+    box-shadow:
+      0 20px 60px -20px rgba(0,0,0,.8),
+      0 0 0 1px rgba(255,255,255,.02) inset;
+    cursor: pointer;
+  }
+
+  /* glare layer — follows the mouse via CSS variables set in JS */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      520px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, .14),
+      transparent 42%
+    );
+    opacity: 0;
+    transition: opacity .3s ease;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .card:hover::before { opacity: 1; }
+
+  /* holographic sheen — hue shifts as the card tilts */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      calc(120deg + var(--rx, 0deg) * 4),
+      transparent 30%,
+      color-mix(in srgb, var(--glow-a) 12%, transparent) 45%,
+      color-mix(in srgb, var(--glow-b) 12%, transparent) 55%,
+      transparent 70%
+    );
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity .3s ease;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .card:hover::after { opacity: 1; }
+
+  /* ---------- layered content (parallax depth) ---------- */
+  .layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1.6rem;
+    border-radius: inherit;
+  }
+
+  .orb {
+    position: absolute;
+    top: 18%;
+    left: 50%;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 30%, #ffd9a0, var(--glow-a) 40%, #7a4410 75%, #2a1804);
+    box-shadow:
+      0 0 60px 8px color-mix(in srgb, var(--glow-a) 45%, transparent),
+      0 30px 50px -10px rgba(0,0,0,.6);
+    transform: translateX(-50%) translateZ(70px); /* floats above the card */
+    animation: float 5s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateX(-50%) translateZ(70px) translateY(0); }
+    50%      { transform: translateX(-50%) translateZ(70px) translateY(-12px); }
+  }
+
+  .eyebrow {
+    font-size: .68rem;
+    letter-spacing: .32em;
+    text-transform: uppercase;
+    color: var(--glow-a);
+    transform: translateZ(45px);
+  }
+
+  h1 {
+    font-size: 1.9rem;
+    font-weight: 650;
+    line-height: 1.15;
+    margin: .5rem 0 .6rem;
+    transform: translateZ(55px); /* pops out the most */
+  }
+
+  p {
+    font-size: .85rem;
+    color: var(--muted);
+    line-height: 1.55;
+    transform: translateZ(35px);
+  }
+
+  .chip-row {
+    display: flex;
+    gap: .5rem;
+    margin-top: 1rem;
+    transform: translateZ(40px);
+  }
+
+  .chip {
+    font-size: .68rem;
+    letter-spacing: .06em;
+    padding: .35rem .7rem;
+    border-radius: 100px;
+    border: 1px solid var(--edge);
+    background: rgba(255,255,255,.03);
+    color: var(--ink);
+  }
+
+  .hint {
+    position: fixed;
+    bottom: 1.4rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: .72rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    opacity: .6;
+  }
+
+  /* accessibility: kill motion for users who ask for it */
+  @media (prefers-reduced-motion: reduce) {
+    .card, .orb { transition: none; animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <main class="scene">
+    <article class="card" id="card">
+      <div class="layer">
+        <div class="orb"></div>
+        <span class="eyebrow">Hand-coded · Zero libraries</span>
+        <h1>3D Tilt&nbsp;Card</h1>
+        <p>Mouse-tracked perspective tilt, dynamic glare and a holographic sheen — in one HTML file. No frameworks, no page builders, no bloat.</p>
+        <div class="chip-row">
+          <span class="chip">HTML</span>
+          <span class="chip">CSS</span>
+          <span class="chip">Vanilla JS</span>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div class="hint">move your mouse over the card</div>
+
+<script>
+  const card = document.getElementById("card");
+  const MAX_TILT = 14; // degrees
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function tilt(e) {
+    const r = card.getBoundingClientRect();
+    // cursor position inside the card, normalized to -0.5 … 0.5
+    const nx = (e.clientX - r.left) / r.width  - 0.5;
+    const ny = (e.clientY - r.top)  / r.height - 0.5;
+
+    const rx = (-ny * MAX_TILT).toFixed(2); // rotate around X
+    const ry = ( nx * MAX_TILT).toFixed(2); // rotate around Y
+
+    card.style.transform =
+      `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.03)`;
+
+    // feed the glare + sheen layers
+    card.style.setProperty("--mx", `${((nx + 0.5) * 100).toFixed(1)}%`);
+    card.style.setProperty("--my", `${((ny + 0.5) * 100).toFixed(1)}%`);
+    card.style.setProperty("--rx", `${ry}deg`);
+  }
+
+  function reset() {
+    card.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+  }
+
+  if (!reduceMotion) {
+    card.addEventListener("mousemove", tilt);
+    card.addEventListener("mouseleave", reset);
+  }
+</script>
+</body>
+</html>
